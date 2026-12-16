@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import s from './rankmap.module.css';
 
@@ -69,18 +69,73 @@ export default function RankReport({ data, readOnly = false, onRescan, toolbar }
   const [view, setView] = useState<'map' | 'grid'>('map');
   const [profile, setProfile] = useState<any | null>(null);
   const [sel, setSel] = useState<any | null>(null);
+  const [bl, setBl] = useState<{ state: 'idle' | 'busy' | 'ready' | 'err'; data?: any; err?: string }>({ state: 'idle' });
+  const [rev, setRev] = useState<{ state: 'idle' | 'busy' | 'ready' | 'err'; data?: any; err?: string }>({ state: 'idle' });
+  const revTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => { if (revTimer.current) clearTimeout(revTimer.current); }, []);
+
   const biz = data.biz;
   const size: number = data.gridSize;
   const m = data.summary;
   const sorted = [...data.cells].sort((a: any, b: any) => a.gr - b.gr || a.gc - b.gc);
   // "Top rival" = the strongest competitor that actually has review-topic data.
   const rival = data.competitors?.find((c: any) => c.placeTopics && Object.keys(c.placeTopics).length);
+  const leadRival = data.competitors?.[0] || null;
   const area = getDisplayArea(biz, data.searchedNear);
   const town = area.split(',')[0];
   const weakWhere = weakRegion(data.cells);
   const zoneRivals = (data.competitors || []).filter((c: any) => c.wins > 0 && c.website).slice(0, 3);
   const category = (biz.category || 'your industry').toLowerCase();
   const selResults = sel ? pointResults(sel, biz) : [];
+
+  async function loadBacklinks() {
+    setBl({ state: 'busy' });
+    try {
+      const comps = (data.competitors || []).filter((c: any) => c.website).slice(0, 5).map((c: any) => ({ title: c.title, website: c.website }));
+      const res = await fetch('/api/rank-map/insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'backlinks', yourWebsite: biz.website, competitors: comps }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || 'Failed to load backlinks');
+      setBl({ state: 'ready', data: j });
+    } catch (e: any) {
+      setBl({ state: 'err', err: e?.message || 'Failed to load backlinks' });
+    }
+  }
+
+  async function loadReviews(taskId?: string, rivalTaskId?: string, attempt = 0) {
+    if (revTimer.current) clearTimeout(revTimer.current);
+    setRev((prev) => ({ ...prev, state: 'busy', err: undefined }));
+    try {
+      const res = await fetch('/api/rank-map/insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'reviews',
+          cid: biz.cid,
+          rivalCid: leadRival?.cid,
+          taskId,
+          rivalTaskId,
+        }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || 'Failed to load reviews');
+      if (j.status === 'processing') {
+        if (attempt >= 6) {
+          setRev({ state: 'err', err: 'Reviews are still processing on Google. Try again in a minute.' });
+          return;
+        }
+        revTimer.current = setTimeout(() => loadReviews(j.you?.taskId, j.rival?.taskId, attempt + 1), 30_000);
+        return;
+      }
+      setRev({ state: 'ready', data: j });
+    } catch (e: any) {
+      setRev({ state: 'err', err: e?.message || 'Failed to load reviews' });
+    }
+  }
 
   return (
     <>
@@ -304,6 +359,58 @@ export default function RankReport({ data, readOnly = false, onRescan, toolbar }
               <div className={s.muted} style={{ marginTop: 6, fontSize: 12 }}>Gold = topics your rival is praised for that your reviews don&apos;t mention yet.</div>
             </div>
           )}
+          {!readOnly && (
+            <div className={s.noPrint} style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #1a2240' }}>
+              {rev.state === 'idle' && (
+                <button type="button" className={s.ghost} onClick={() => loadReviews()}>
+                  Load review velocity &amp; replies
+                </button>
+              )}
+              {rev.state === 'busy' && (
+                <div className={s.loader}><div className={s.spin} />Fetching recent Google reviews &amp; owner replies…</div>
+              )}
+              {rev.state === 'err' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <span className={s.muted} style={{ color: '#ff9b9b' }}>{rev.err}</span>
+                  <button type="button" className={s.ghost} onClick={() => loadReviews()}>Retry</button>
+                </div>
+              )}
+            </div>
+          )}
+          {rev.state === 'ready' && rev.data && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #1a2240' }}>
+              <div className={s.label} style={{ marginBottom: 8 }}>Review Velocity &amp; Reply Rate (Latest {rev.data.you?.sampled || 0} Reviews)</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+                {[
+                  { label: 'You', sub: biz.title, stats: rev.data.you, accent: '#7cf0c5' },
+                  ...(rev.data.rival && leadRival ? [{ label: 'Top Rival', sub: leadRival.title, stats: rev.data.rival, accent: '#ffd27a' }] : []),
+                ].map((side) => (
+                  <div key={side.label} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid #1a2240', borderRadius: 10, padding: 10 }}>
+                    <div style={{ fontSize: 12, color: side.accent, fontWeight: 700, marginBottom: 4 }}>{side.label} · {side.sub}</div>
+                    <div style={{ fontSize: 12, color: '#cfd6ea', lineHeight: 1.6 }}>
+                      <div>Pace: <b>{side.stats.perMonth != null ? `${side.stats.perMonth}/mo` : '—'}</b> · Latest: <b>{side.stats.latestDaysAgo != null ? (side.stats.latestDaysAgo === 0 ? 'today' : `${side.stats.latestDaysAgo}d ago`) : '—'}</b></div>
+                      <div>Reply rate: <b>{side.stats.replyRate != null ? `${side.stats.replyRate}%` : '—'}</b> · Unanswered ≤3★: <b style={side.stats.lowUnanswered > 0 ? { color: '#ff9b9b' } : undefined}>{side.stats.lowUnanswered}</b></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {rev.data.you?.recent?.length > 0 && (
+                <div style={{ marginTop: 10 }}>
+                  <div className={s.label} style={{ marginBottom: 4 }}>Your Most Recent Reviews</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {rev.data.you.recent.map((r: any, idx: number) => (
+                      <div key={idx} style={{ fontSize: 12, color: '#9aa5c6', background: 'rgba(255,255,255,0.015)', padding: '6px 10px', borderRadius: 8 }}>
+                        <span style={{ color: '#ffcf5c' }}>{r.rating ?? '?'}★</span>
+                        {' · '}
+                        <span style={{ color: r.replied ? '#7cf0c5' : '#ffd27a' }}>{r.replied ? 'Replied' : 'No reply'}</span>
+                        {r.text ? ` — “${r.text}${r.text.length >= 220 ? '…' : ''}”` : ''}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -338,6 +445,67 @@ export default function RankReport({ data, readOnly = false, onRescan, toolbar }
                 <a key={c.cid} className={s.cat} href={c.website} target="_blank" rel="noreferrer noopener">{c.title} · #1 {c.region} ↗</a>
               ))}
             </div>
+          </div>
+        )}
+        {!readOnly && (
+          <div className={s.noPrint} style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #1a2240' }}>
+            {bl.state === 'idle' && (
+              <button type="button" className={s.ghost} onClick={loadBacklinks}>
+                Load competitor backlink gap
+              </button>
+            )}
+            {bl.state === 'busy' && (
+              <div className={s.loader}><div className={s.spin} />Auditing referring domains for you &amp; top rivals…</div>
+            )}
+            {bl.state === 'err' && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span className={s.muted} style={{ color: '#ff9b9b' }}>{bl.err}</span>
+                <button type="button" className={s.ghost} onClick={loadBacklinks}>Retry</button>
+              </div>
+            )}
+          </div>
+        )}
+        {bl.state === 'ready' && bl.data && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #1a2240' }}>
+            <div className={s.label} style={{ marginBottom: 8 }}>Live Backlink Gap Analysis</div>
+            <div className={s.cats} style={{ marginBottom: 10 }}>
+              <span className={s.cat} style={{ borderColor: '#7cf0c5', color: '#7cf0c5' }}>
+                {bl.data.yourDomain ? `${bl.data.yourDomain}: ${bl.data.yourCount} ref domains` : 'No website on your profile'}
+              </span>
+              {bl.data.rivals?.map((r: any) => (
+                <span key={r.domain} className={s.cat}>
+                  {r.title} ({r.domain}): {r.count} ref domains
+                </span>
+              ))}
+            </div>
+            {bl.data.gap?.length > 0 ? (
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th>Referring domain</th>
+                    <th>Domain rank</th>
+                    <th>Rivals linked</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bl.data.gap.map((g: any) => (
+                    <tr key={g.domain}>
+                      <td><b>{g.domain}</b>{g.dofollow === false ? <span className={s.muted}> (nofollow)</span> : null}</td>
+                      <td>{g.rank ?? '—'}</td>
+                      <td>{g.rivals.join(', ')}</td>
+                      <td>
+                        {g.url ? (
+                          <a href={g.url} target="_blank" rel="noreferrer noopener" style={{ color: '#7aa8ff' }}>View ↗</a>
+                        ) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className={s.muted}>No competitor-only referring domains found in the top 100 sample.</div>
+            )}
           </div>
         )}
         <div style={{ marginTop: 14, padding: '10px 14px', borderRadius: 10, background: 'rgba(124,240,197,0.05)', border: '1px solid rgba(124,240,197,0.15)', fontSize: 12, color: '#7cf0c5' }}>

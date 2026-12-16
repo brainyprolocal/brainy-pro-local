@@ -183,30 +183,42 @@ export async function POST(req: NextRequest) {
         return r as T;
       };
 
-      candidates = (await withTimeout(search(searchQuery, 50))) ?? [];
+      // Try direct Google Business Profile lookup by exact name first (less than half the credits of search_local_businesses).
+      const kProf = `rm:profname:${searchQuery.toLowerCase()}:${n.latitude},${n.longitude}`;
+      const prof = await withTimeout(
+        cached(kProf, () => getBusinessProfileByName(searchQuery, n), DAY, (v) => !!v)
+          .then((r) => {
+            if (r.hit) cacheHits.push('lookup');
+            return r.value;
+          })
+          .catch(() => null),
+      );
+      if (prof) {
+        candidates = [prof];
+        await cacheSet(`rm:prof:${prof.cid}`, prof, DAY); // later keyword runs reuse it free
+      }
 
-      // Fallbacks run in PARALLEL (the live profile lookup can take 20–30s on its own):
-      //  • live Google Business Profile lookup by exact name
-      //  • a real Google Maps search for the name near the location (title must match)
+      // Fallbacks run in PARALLEL if direct profile lookup didn't find anything:
+      //  • indexed search_local_businesses
+      //  • live Google Maps search for the name near the location (title must match)
       if (candidates.length === 0 && remaining() > 3000) {
-        const kProf = `rm:profname:${searchQuery.toLowerCase()}:${n.latitude},${n.longitude}`;
         const kMaps = `rm:mapsname:${searchQuery.toLowerCase()}:${n.latitude},${n.longitude}`;
-        const [prof, maps] = await Promise.all([
-          withTimeout(cached(kProf, () => getBusinessProfileByName(searchQuery, n), DAY, (v) => !!v).then((r) => r.value).catch(() => null)),
+        const [searchRes, maps] = await Promise.all([
+          withTimeout(search(searchQuery, 50)),
           withTimeout(cached(kMaps, () => findViaMapsSearch(searchQuery, n), DAY, (v) => !!v).then((r) => r.value).catch(() => null)),
         ]);
-        // Prefer the richer profile when both agree; otherwise trust the title-verified Maps match.
-        const found = prof && maps && prof.cid === maps.cid ? prof : maps ?? prof;
-        if (found) {
-          let chosen: Biz = found;
-          if (found === maps && remaining() > 5000) {
-            const full = await withTimeout(profile(found.cid).catch(() => null));
+        if (searchRes && searchRes.length > 0) {
+          candidates = searchRes;
+        } else if (maps) {
+          let chosen: Biz = maps;
+          if (remaining() > 5000) {
+            const full = await withTimeout(profile(maps.cid).catch(() => null));
             if (full && full.title !== 'Unknown business') {
               chosen = {
                 ...full,
-                latitude: Number.isFinite(full.latitude) && full.latitude !== 0 ? full.latitude : found.latitude,
-                longitude: Number.isFinite(full.longitude) && full.longitude !== 0 ? full.longitude : found.longitude,
-                isServiceArea: full.isServiceArea || found.isServiceArea,
+                latitude: Number.isFinite(full.latitude) && full.latitude !== 0 ? full.latitude : maps.latitude,
+                longitude: Number.isFinite(full.longitude) && full.longitude !== 0 ? full.longitude : maps.longitude,
+                isServiceArea: full.isServiceArea || maps.isServiceArea,
               };
             }
           }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import s from './rankmap.module.css';
-import RankReport, { Stars } from './RankReport';
+import RankReport, { Stars, getDisplayArea } from './RankReport';
 
 /** Quick picks (MD + Northern VA). Any US address, city, or ZIP can be typed instead. */
 const QUICK = [
@@ -28,11 +28,48 @@ export default function RankMapClient() {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState<{ q: string; near?: string } | null>(null);
+  const [credits, setCredits] = useState<{ credits: number | null; plan?: string } | null>(null);
+  const [vols, setVols] = useState<{ cid: string; map: Record<string, number | null>; loc: string | null } | null>(null);
+  const volCid = useRef<string | null>(null);
   const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(0);
   const MAX_POLLS = 10; // ~10 minutes of "processing" before we give up
 
   useEffect(() => () => { if (retry.current) clearTimeout(retry.current); }, []);
+
+  useEffect(() => {
+    fetch('/api/rank-map/insights')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j) setCredits(j); })
+      .catch(() => {});
+  }, []);
+
+  const activeCid = data?.biz?.cid || null;
+  useEffect(() => {
+    if (!activeCid) {
+      volCid.current = null;
+      return;
+    }
+    if (volCid.current === activeCid) return;
+    const allKws = [...new Set([...(data?.history || []), ...(data?.chips || [])])].slice(0, 25);
+    if (!allKws.length) return;
+    volCid.current = activeCid;
+    const area = getDisplayArea(data.biz, data.searchedNear);
+    const city = area && area !== 'your target service area' ? area : location.trim();
+    fetch('/api/rank-map/insights', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'volumes', keywords: allKws, city }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j?.volumes) return;
+        const map: Record<string, number | null> = {};
+        for (const v of j.volumes) map[v.keyword] = v.volume;
+        setVols({ cid: activeCid, map, loc: j.locationName || null });
+      })
+      .catch(() => {});
+  }, [activeCid, data, location]);
 
   async function call(payload: any, msg: string, attempt = 0) {
     if (retry.current) clearTimeout(retry.current);
@@ -126,6 +163,8 @@ export default function RankMapClient() {
     setSpacing(DEFAULT_SPACING[n]);
   }
 
+  const volMap = vols && vols.cid === activeCid ? vols.map : {};
+  const volLoc = vols && vols.cid === activeCid ? vols.loc : null;
   const biz = data?.biz;
   const ready = data?.status === 'ready';
   const size: number = data?.gridSize || grid;
@@ -165,6 +204,12 @@ export default function RankMapClient() {
               <span>Main Website</span>
               <span style={{ fontSize: 11 }}>↗</span>
             </Link>
+            {credits?.credits != null && (
+              <div className={s.privateBadge} title={credits.plan ? `OpenSEO ${credits.plan} plan` : 'Remaining OpenSEO credits'}>
+                <span className={s.beacon} style={{ background: '#7aa8ff', boxShadow: '0 0 8px #7aa8ff' }} />
+                <span>{credits.credits.toLocaleString()} credits</span>
+              </div>
+            )}
             {data?.cacheBackend && (
               <div className={s.privateBadge} title={data.cacheBackend === 'redis'
                 ? 'Scans are saved for 24h — repeat views are free.'
@@ -263,16 +308,28 @@ export default function RankMapClient() {
               {history.length > 0 && (
                 <div className={s.row}>
                   <span className={s.label}>Used before</span>
-                  {history.map((k) => (
-                    <button key={k} className={`${s.chip} ${s.hist} ${data.keyword === k ? s.chipOn : ''}`} onClick={() => runKeyword(k)}>↺ {k}</button>
-                  ))}
+                  {history.map((k) => {
+                    const v = volMap[k.toLowerCase()];
+                    return (
+                      <button key={k} className={`${s.chip} ${s.hist} ${data.keyword === k ? s.chipOn : ''}`} onClick={() => runKeyword(k)}
+                        title={v != null ? `~${v.toLocaleString()} monthly searches${volLoc ? ` in ${volLoc.split(',')[0]}` : ''}` : undefined}>
+                        ↺ {k}{v != null ? <span style={{ opacity: 0.65, fontSize: 11, marginLeft: 5 }}>{v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}/mo</span> : null}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               <div className={s.row}>
                 <span className={s.label}>Keywords</span>
-                {chips.map((k) => (
-                  <button key={k} className={`${s.chip} ${data.keyword === k ? s.chipOn : ''}`} onClick={() => runKeyword(k)}>{k}</button>
-                ))}
+                {chips.map((k) => {
+                  const v = volMap[k.toLowerCase()];
+                  return (
+                    <button key={k} className={`${s.chip} ${data.keyword === k ? s.chipOn : ''}`} onClick={() => runKeyword(k)}
+                      title={v != null ? `~${v.toLocaleString()} monthly searches${volLoc ? ` in ${volLoc.split(',')[0]}` : ''}` : undefined}>
+                      {k}{v != null ? <span style={{ opacity: 0.65, fontSize: 11, marginLeft: 5 }}>{v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}/mo</span> : null}
+                    </button>
+                  );
+                })}
                 {!chips.length && !history.length && <span className={s.muted}>No categories found — type a keyword.</span>}
               </div>
               <form className={s.row} onSubmit={(e) => { e.preventDefault(); runKeyword(freeKw); }}>
@@ -297,7 +354,12 @@ export default function RankMapClient() {
         {loading && <div className={`${s.notice} ${s.noPrint}`}><div className={s.loader}><div className={s.spin} />{loading}</div></div>}
 
         {ready && (
-          <RankReport data={data} onRescan={() => runKeyword(data.keyword, true)} toolbar={shareBtn} />
+          <RankReport
+            key={`${data.biz.cid}-${data.keyword}-${data.scannedAt || ''}`}
+            data={data}
+            onRescan={() => runKeyword(data.keyword, true)}
+            toolbar={shareBtn}
+          />
         )}
       </div>
 
