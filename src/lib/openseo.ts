@@ -318,6 +318,7 @@ export async function getLocalRankGrid(args: {
   name?: string;
   gridSize: 3 | 5;
   spacingKm: number;
+  device?: 'mobile' | 'desktop';
 }): Promise<GridResult> {
   const projectId = getProjectId();
   const sc: any = await callTool('get_local_rank_grid', {
@@ -328,26 +329,33 @@ export async function getLocalRankGrid(args: {
     target: args.name ? { cid: args.cid, name: args.name.slice(0, 200) } : { cid: args.cid },
     gridSize: args.gridSize,
     spacingKm: args.spacingKm,
-    device: 'mobile',
+    device: args.device ?? 'mobile',
   });
   if (sc?.status === 'processing') return { status: 'processing', grid: [] };
-  const grid: GridCell[] = (sc?.grid ?? []).map((c: any) => ({
-    row: Number(c.row),
-    col: Number(c.col),
-    latitude: Number(c.latitude),
-    longitude: Number(c.longitude),
-    rank: typeof c.rank === 'number' && c.rank > 0 ? c.rank : null,
-    resultsCount: c.resultsCount,
-    topResult: c.topResult ? { title: c.topResult.title, cid: String(c.topResult.cid) } : null,
-    results: Array.isArray(c.results ?? c.topResults ?? c.items)
-      ? (c.results ?? c.topResults ?? c.items)
+  const grid: GridCell[] = (sc?.grid ?? sc?.points ?? sc?.cells ?? []).map((c: any) => {
+    // OpenSEO has used several names for the per-point pack; accept any of them.
+    const list = [c.results, c.topResults, c.items, c.serp, c.businesses, c.localPack, c.top3, c.competitors]
+      .find((x) => Array.isArray(x) && x.length);
+    const results = list
+      ? (list as any[])
           .map((x: any, i: number) => ({
             title: x.title ?? x.name,
-            cid: String(x.cid ?? ''),
-            rank: Number(x.rank ?? x.position ?? i + 1),
+            cid: String(x.cid ?? x.CID ?? ''),
+            rank: Number(x.rank ?? x.position ?? x.rank_group ?? x.rank_absolute ?? i + 1),
           }))
-          .filter((x: any) => x.cid)
-      : undefined,
-  }));
+          .filter((x) => x.cid && x.title)
+      : undefined;
+    const top = c.topResult ?? c.top ?? (results?.length ? results.find((r) => r.rank === 1) : null);
+    return {
+      row: Number(c.row),
+      col: Number(c.col),
+      latitude: Number(c.latitude ?? c.lat),
+      longitude: Number(c.longitude ?? c.lng ?? c.lon),
+      rank: typeof c.rank === 'number' && c.rank > 0 ? c.rank : null,
+      resultsCount: c.resultsCount,
+      topResult: top ? { title: top.title ?? top.name, cid: String(top.cid) } : null,
+      results: results?.length ? results : undefined,
+    };
+  });
   return { status: 'ready', summary: sc?.summary, grid, scannedAt: new Date().toISOString() };
 }

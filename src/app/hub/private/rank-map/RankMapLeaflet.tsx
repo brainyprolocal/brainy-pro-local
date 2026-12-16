@@ -9,8 +9,14 @@ const color = (r: number | null) => (!r ? '#3a4260' : r <= 3 ? '#22c58b' : r <= 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 
 /** Esri dark-gray basemap (free, no key) with rank bubbles at each grid point. */
-export default function RankMapLeaflet({ cells, storefront }: { cells: Cell[]; storefront: { latitude: number; longitude: number } | null }) {
+export default function RankMapLeaflet({ cells, storefront, onSelect }: {
+  cells: Cell[];
+  storefront: { latitude: number; longitude: number } | null;
+  onSelect?: (c: Cell) => void;
+}) {
   const el = useRef<HTMLDivElement>(null);
+  const selRef = useRef(onSelect);
+  useEffect(() => { selRef.current = onSelect; }, [onSelect]);
 
   useEffect(() => {
     let map: any;
@@ -35,6 +41,7 @@ export default function RankMapLeaflet({ cells, storefront }: { cells: Cell[]; s
           icon: L.divIcon({ html, className: '', iconSize: [34, 34], iconAnchor: [17, 17] }),
         })
           .bindTooltip(`${esc(c.label)}<br/>${c.rank ? `Rank #${c.rank}` : 'Not in pack'}${c.topResult ? `<br/>#1: ${esc(c.topResult.title || '')}` : ''}`)
+          .on('click', () => selRef.current?.(c))
           .addTo(map);
         bounds.extend([c.latitude, c.longitude]);
       }

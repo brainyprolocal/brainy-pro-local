@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
   const spacingKm = Number.isFinite(sp) && sp >= 0.5 && sp <= 10 ? sp : DEFAULT_SPACING[gridSize];
   const keyword = body.keyword ? normalizeKeyword(String(body.keyword)) : '';
   const centerAddress = String(body.centerAddress || '').trim();
+  const device: 'mobile' | 'desktop' = body.device === 'desktop' ? 'desktop' : 'mobile';
 
   if (!query && !cidIn) return json({ error: 'Enter a business name' }, 400);
 
@@ -250,8 +251,8 @@ export async function POST(req: NextRequest) {
       centerLabel = g.label;
     }
     const center = { latitude: r4(centerPt.latitude), longitude: r4(centerPt.longitude) };
-    const gKey = `rm:grid:${biz.cid}:${keyword}:${center.latitude},${center.longitude}:${gridSize}:${spacingKm}`;
-    const runGrid = () => getLocalRankGrid({ keyword, center, cid: biz!.cid, name: biz!.title, gridSize, spacingKm });
+    const gKey = `rm:grid:${biz.cid}:${keyword}:${center.latitude},${center.longitude}:${gridSize}:${spacingKm}${device === 'desktop' ? ':d' : ''}`;
+    const runGrid = () => getLocalRankGrid({ keyword, center, cid: biz!.cid, name: biz!.title, gridSize, spacingKm, device });
     let g: { value: GridResult; hit: boolean };
     if (body.fresh) {
       // Forced rescan: bypass the cached copy, then overwrite it once ready.
@@ -389,6 +390,7 @@ export async function POST(req: NextRequest) {
       ...base,
       history: newHistory,
       keyword,
+      device,
       status: 'ready',
       center: { ...center, label: centerLabel, isStorefront: !centerAddress },
       storefront: storePt,
