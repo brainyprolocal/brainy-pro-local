@@ -47,26 +47,26 @@ export default function Header() {
               Home
             </Link>
             <Link
-              href="/pricing"
+              href="/#features"
               className={`font-semibold transition-colors ${
                 isScrolled ? 'text-trust-navy hover:text-action-accent' : 'text-white/90 hover:text-white drop-shadow-md'
               }`}
             >
-              Pricing
+              How It Works
             </Link>
           </nav>
 
           {/* CTA Button */}
           <div className="hidden md:block">
             <Link
-              href="/pricing"
+              href="/pricing#pricing"
               className={`inline-flex items-center justify-center px-6 py-2.5 font-semibold rounded-full shadow-lg hover:scale-105 transition-all duration-300 hover:shadow-xl ${
                 isScrolled
                   ? 'bg-action-accent text-clean-white hover:bg-connection-blue'
                   : 'bg-white text-trust-navy hover:bg-slate-100'
               }`}
             >
-              View Platform Pricing
+              View Pricing
             </Link>
           </div>
 
@@ -109,18 +109,18 @@ export default function Header() {
               Home
             </Link>
             <Link
-              href="/pricing"
+              href="/#features"
               onClick={() => setIsMobileMenuOpen(false)}
               className="text-lg font-medium py-2 text-trust-navy hover:text-action-accent transition-colors"
             >
-              Pricing
+              How It Works
             </Link>
             <Link
-              href="/pricing"
+              href="/pricing#pricing"
               onClick={() => setIsMobileMenuOpen(false)}
               className="inline-block mt-4 text-center px-6 py-3 bg-action-accent text-clean-white font-semibold rounded-full shadow-md"
             >
-              View Platform Pricing
+              View Pricing
             </Link>
           </div>
         </div>

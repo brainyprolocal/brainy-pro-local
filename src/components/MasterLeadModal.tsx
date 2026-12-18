@@ -22,9 +22,9 @@ const TRADE_OPTIONS = [
 ];
 
 const TIER_OPTIONS = [
-  'Free Network',
-  '$97/mo Growth Engine',
-  'Custom Ultimate Tier',
+  '$97/mo Review Engine',
+  '$127/mo Review Pro + AI',
+  'Custom Package',
 ];
 
 export default function MasterLeadModal({ isOpen, onClose, selectedTier }: MasterLeadModalProps) {

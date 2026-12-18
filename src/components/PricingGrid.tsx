@@ -23,63 +23,66 @@ interface Tier {
 
 const tiers: Tier[] = [
   {
-    name: 'The Network',
-    price: 'Free',
-    description: 'Get listed and get found.',
-    features: [
-      'Join our current Maryland professional network.',
-      'Priority placement in our upcoming online consumer directory.',
-    ],
-    cta: 'Join the Network',
-    tierValue: 'Free Network',
-  },
-  {
-    name: 'The Growth Engine',
+    name: 'Review Engine',
     price: '$97',
     priceSuffix: '/ month',
-    setupNote: '+$100 one-time setup fee',
-    description: 'The operational backbone your business has been missing.',
+    description: 'Turn every completed job—and your past client list—into 5-star Google reviews.',
     features: [
-      'Everything in The Network, plus:',
-      'Database Reactivation — Unlock hidden revenue from past clients.',
-      'Automated Review Capture — Skyrocket your local Google rankings.',
-      'Annual Marketing Calendar Jam Session.',
+      'Automated Review Capture — Send review requests automatically after every job.',
+      'Past-Customer Review Reactivation — Re-engage past clients to generate a wave of fresh reviews.',
+      'Multi-Channel Requests — Reach customers via SMS and email where they actually respond.',
+      'Google & Facebook Review Monitoring — Track every new review from one dashboard.',
+      'Done-For-You Setup — Installed and configured for your business.',
     ],
-    cta: 'Start Growing',
-    tierValue: '$97/mo Growth Engine',
+    cta: 'Get Started',
+    tierValue: '$97/mo Review Engine',
+  },
+  {
+    name: 'Review Pro + AI',
+    price: '$127',
+    priceSuffix: '/ month',
+    description: 'Hands-free review growth plus 24/7 AI-powered replies that protect and grow your reputation.',
+    features: [
+      'Everything in Review Engine, plus:',
+      'AI-Powered Review Replies — Automatically craft thoughtful, on-brand replies to every review 24/7.',
+      'Custom Brand Voice — Replies sound like you, not a generic robot.',
+      'Instant Low-Rating Alerts — Get notified immediately if a customer leaves a concern.',
+      'Local SEO Boost — Consistent review activity and responses that help you rank higher on Google Maps.',
+    ],
+    cta: 'Start Review Pro',
+    tierValue: '$127/mo Review Pro + AI',
     highlighted: true,
     badge: 'Most Popular',
   },
   {
-    name: 'brainy pro Ultimate',
-    price: 'Contact for Pricing',
-    setupNote: '+$100 one-time setup fee',
-    description: 'The full-stack digital backend — everything, automated.',
+    name: 'Custom Package',
+    price: 'Custom Quote',
+    description: 'Need more than reviews? We build a complete, custom-tailored digital backend for your business.',
     features: [
-      'Everything in The Growth Engine, plus:',
-      'Missed-Call Text-Back Automation.',
-      'Automated Email & Text Follow-up Sequences.',
-      'Automated Multi-App Social Media Posting.',
-      'Custom Website & Landing Page Design.',
-      'Unified Multi-Channel Inbox (SMS, Email, FB, IG).',
-      'Drag-and-Drop Sales Pipeline Management.',
-      'Unified Calendar & Appointment Scheduling.',
-      'Invoicing & Tap-to-Pay Integration.',
-      'Form & Survey Builder.',
-      'Call Tracking & Recording.',
-      'AI-Powered Review Replies — Respond to every review automatically.',
-      'Desktop and Mobile CRM App.',
-      'Job Bidding Software.',
+      'Everything in Review Pro + AI, plus:',
+      'Custom Website & High-Converting Landing Pages',
+      'Full Desktop & Mobile CRM App',
+      'Missed-Call Text-Back Automation',
+      'Automated SMS & Email Follow-Up Campaigns',
+      'Past-Customer Database Reactivation Campaigns',
+      'Unified Multi-Channel Inbox (SMS, Email, FB, IG, Google)',
+      'Drag-and-Drop Sales Pipeline & Lead Tracking',
+      'Unified Calendar & Automated Appointment Booking',
+      'Invoicing, Estimates & Tap-to-Pay Integration',
+      'Call Tracking & Recording',
+      'Automated Multi-App Social Media Posting',
+      'Custom Intake Forms & Post-Job Surveys',
+      'Job Bidding & Proposal Software',
     ],
-    cta: 'Get Custom Quote',
-    tierValue: 'Custom Ultimate Tier',
+    cta: 'Request Custom Quote',
+    tierValue: 'Custom Package',
   },
 ];
 
 export default function PricingGrid() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTier, setSelectedTier] = useState<string>('');
-  const [highlightedTier, setHighlightedTier] = useState<string>('The Growth Engine');
+  const [highlightedTier, setHighlightedTier] = useState<string>('Review Pro + AI');
 
   const openModal = (tierValue: string) => {
     setSelectedTier(tierValue);
