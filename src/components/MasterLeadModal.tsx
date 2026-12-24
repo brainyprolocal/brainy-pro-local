@@ -1,161 +1,175 @@
 'use client';
 
+import { useState } from 'react';
 import Modal from './Modal';
+
+/**
+ * Paste your GoHighLevel form URL here (e.g.
+ * 'https://api.leadconnectorhq.com/widget/form/YOUR_FORM_ID') to activate
+ * the live iframe inside the pricing modal with automatic `?tier=...`
+ * pre-fill (matching a GHL field whose Query Key is `tier`).
+ *
+ * Alternatively, leave this empty and paste a raw GHL embed snippet into
+ * the slot inside `#b2b-master-form-embed` below.
+ */
+const GHL_FORM_BASE_URL: string = '';
+
+const TIER_OPTIONS = [
+  {
+    value: '$97/mo Review Engine',
+    label: 'Review Engine',
+    price: '$97/mo',
+    queryValue: 'review-engine',
+  },
+  {
+    value: '$127/mo Review Pro + AI',
+    label: 'Review Pro + AI',
+    price: '$127/mo',
+    queryValue: 'review-pro-ai',
+  },
+  {
+    value: 'Custom Package',
+    label: 'Custom Package',
+    price: 'Custom Quote',
+    queryValue: 'custom-package',
+  },
+] as const;
 
 interface MasterLeadModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedTier?: string;
+  onSelectTier?: (tier: string) => void;
 }
 
-const TRADE_OPTIONS = [
-  'Plumbing',
-  'Electrical',
-  'HVAC',
-  'Roofing',
-  'Landscaping',
-  'Carpentry',
-  'Painting',
-  'Cleaning',
-  'General Handyman',
-  'Other',
-];
+export default function MasterLeadModal({
+  isOpen,
+  onClose,
+  selectedTier,
+  onSelectTier,
+}: MasterLeadModalProps) {
+  const [internalTier, setInternalTier] = useState<string>(TIER_OPTIONS[0].value);
+  const activeTier = selectedTier || internalTier;
 
-const TIER_OPTIONS = [
-  '$97/mo Review Engine',
-  '$127/mo Review Pro + AI',
-  'Custom Package',
-];
+  const handleSelectTier = (value: string) => {
+    if (onSelectTier) {
+      onSelectTier(value);
+    } else {
+      setInternalTier(value);
+    }
+  };
 
-export default function MasterLeadModal({ isOpen, onClose, selectedTier }: MasterLeadModalProps) {
+  const selectedOption =
+    TIER_OPTIONS.find((t) => t.value === activeTier) ?? TIER_OPTIONS[0];
+
+  const iframeSrc = GHL_FORM_BASE_URL
+    ? `${GHL_FORM_BASE_URL}${GHL_FORM_BASE_URL.includes('?') ? '&' : '?'}tier=${encodeURIComponent(
+        selectedOption.queryValue
+      )}`
+    : '';
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Join the brainy pro Network">
-      {/* ──────────────────────────────────────────────────────────────
-       *  MASTER LEAD-CAPTURE FORM CONTAINER
-       *  When the live form iframe is ready, replace the entire
-       *  mockup below with the embed code inside the raw HTML div.
-       * ────────────────────────────────────────────────────────────── */}
-
-      {/* ═══ RAW HTML EMBED BLOCK ═══ */}
-      <div id="b2b-master-form-embed">
-        {/* <!-- PASTE B2B MASTER FORM IFRAME HERE --> */}
-      </div>
-      {/* ═══ END RAW HTML EMBED BLOCK ═══ */}
-
-      {/* ═══ VISUAL MOCKUP (for UI spacing only — remove when live form is pasted) ═══ */}
-      <div className="space-y-4 mt-2">
-        <p className="text-sm text-gray-500 font-inter mb-4">
-          Fill out the form below and our team will personally reach out within 24 hours.
+      {/* Interactive Tier Selector */}
+      <div className="mb-5">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider font-inter mb-2">
+          Selected Plan
         </p>
-
-        {/* Row 1: First Name / Last Name */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">First Name</label>
-            <input
-              type="text"
-              placeholder="John"
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
-              readOnly
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Last Name</label>
-            <input
-              type="text"
-              placeholder="Smith"
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
-              readOnly
-            />
-          </div>
-        </div>
-
-        {/* Row 2: Business Name */}
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Legal Business Name</label>
-          <input
-            type="text"
-            placeholder="Smith & Sons Plumbing LLC"
-            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
-            readOnly
-          />
-        </div>
-
-        {/* Row 3: Phone / Email */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Business Phone</label>
-            <input
-              type="tel"
-              placeholder="(410) 639-6300"
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
-              readOnly
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Business Email</label>
-            <input
-              type="email"
-              placeholder="john@smithplumbing.com"
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
-              readOnly
-            />
-          </div>
-        </div>
-
-        {/* Row 4: Website URL */}
-        <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Website URL</label>
-          <input
-            type="url"
-            placeholder="https://smithplumbing.com"
-            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
-            readOnly
-          />
-        </div>
-
-        {/* Row 5: Trade / Tier Dropdowns */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Primary Trade</label>
-            <select
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 text-gray-500 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all appearance-none"
-              disabled
-            >
-              <option>Select your trade</option>
-              {TRADE_OPTIONS.map((trade) => (
-                <option key={trade} value={trade}>{trade}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Select Your Tier</label>
-            <select
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 text-gray-500 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all appearance-none"
-              defaultValue={selectedTier || ''}
-              disabled
-            >
-              <option value="">Select a tier</option>
-              {TIER_OPTIONS.map((tier) => (
-                <option key={tier} value={tier}>{tier}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Submit Button Mockup */}
-        <button
-          type="button"
-          className="w-full mt-2 py-3 bg-action-accent hover:bg-connection-blue text-white font-semibold font-montserrat rounded-lg shadow-md transition-all duration-300 cursor-not-allowed opacity-80"
-          disabled
+        <div
+          role="radiogroup"
+          aria-label="Select a plan"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2"
         >
-          Submit Application
-        </button>
-
-        <p className="text-xs text-center text-gray-400 font-inter mt-2">
-          We respect your privacy. No spam, ever.
-        </p>
+          {TIER_OPTIONS.map((option) => {
+            const isSelected = option.value === selectedOption.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => handleSelectTier(option.value)}
+                className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-action-accent ${
+                  isSelected
+                    ? 'border-action-accent bg-blue-50 text-trust-navy shadow-sm'
+                    : 'border-gray-200 bg-gray-50 text-gray-600 hover:border-action-accent/30 hover:bg-white'
+                }`}
+              >
+                <span className="block text-sm font-bold font-outfit leading-tight">
+                  {option.label}
+                </span>
+                <span
+                  className={`block text-xs font-inter mt-0.5 ${
+                    isSelected ? 'text-connection-blue font-semibold' : 'text-gray-500'
+                  }`}
+                >
+                  {option.price}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Consent Line */}
+      <p className="text-sm text-gray-500 font-inter mb-4">
+        We use your details only to respond to this request. We never sell your information to lead brokers.
+      </p>
+
+      {/* Honeypot */}
+      <input
+        type="text"
+        name="company_website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: 'absolute', left: '-9999px' }}
+      />
+
+      {/* GHL Embed Container */}
+      <div
+        id="b2b-master-form-embed"
+        style={{ minHeight: '520px' }}
+        data-selected-tier={selectedOption.queryValue}
+      >
+        {iframeSrc ? (
+          <iframe
+            key={iframeSrc}
+            src={iframeSrc}
+            title={`Contact form — ${selectedOption.label}`}
+            style={{ width: '100%', minHeight: '520px', border: 0 }}
+            loading="lazy"
+          />
+        ) : (
+          <div
+            style={{ minHeight: '520px' }}
+            dangerouslySetInnerHTML={{
+              __html:
+                '\n<!-- GHL_EMBED_SLOT: pricing-modal -->\n<!-- PASTE_GHL_EMBED_HERE — or set GHL_FORM_BASE_URL in MasterLeadModal.tsx to auto-pass ?tier= -->\n',
+            }}
+          />
+        )}
+      </div>
+
+      <noscript>
+        <p className="text-sm text-gray-600 font-inter mt-4">
+          Our form needs JavaScript. Email{' '}
+          <a
+            href="mailto:hello@brainyprolocal.com"
+            className="text-action-accent underline hover:text-connection-blue"
+          >
+            hello@brainyprolocal.com
+          </a>{' '}
+          or call{' '}
+          <a
+            href="tel:+14106396300"
+            className="text-action-accent underline hover:text-connection-blue"
+          >
+            (410) 639-6300
+          </a>
+          .
+        </p>
+      </noscript>
     </Modal>
   );
 }

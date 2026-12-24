@@ -196,6 +196,7 @@ export default function PricingGrid() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         selectedTier={selectedTier}
+        onSelectTier={setSelectedTier}
       />
     </>
   );

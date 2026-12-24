@@ -135,7 +135,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Responsive GHL form embed iframe */
-#ghl-form iframe {
+#ghl-form iframe,
+#b2b-master-form-embed iframe {
   width: 100%;
   border: 0;
   display: block;

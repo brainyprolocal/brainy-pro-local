@@ -51,11 +51,11 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
       />
 
       {/* Modal Content */}
-      <div className="relative w-full max-w-lg bg-clean-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in scale-100 transition-all">
+      <div className="relative w-full max-w-lg max-h-[90vh] flex flex-col bg-clean-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in scale-100 transition-all">
         <button
           ref={closeButtonRef}
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-gray-500 hover:text-trust-navy hover:bg-gray-100 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-action-accent"
+          className="absolute top-4 right-4 z-10 p-2 text-gray-500 bg-clean-white/80 backdrop-blur-sm hover:text-trust-navy hover:bg-gray-100 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-action-accent"
           aria-label="Close modal"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -63,7 +63,7 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
           </svg>
         </button>
 
-        <div className="p-6 sm:p-8">
+        <div className="p-6 sm:p-8 overflow-y-auto">
           {title && (
             <h2 id="modal-title" className="text-2xl font-bold font-[family-name:var(--font-montserrat)] text-trust-navy mb-4 pr-8">
               {title}
