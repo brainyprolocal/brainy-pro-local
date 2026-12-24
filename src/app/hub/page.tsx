@@ -37,7 +37,9 @@ const sections: HubSection[] = [
     title: 'Public site',
     links: [
       { href: '/', label: 'Home' },
+      { href: '/how-it-works', label: 'How It Works' },
       { href: '/pricing', label: 'Pricing' },
+      { href: '/contact', label: 'Contact' },
       { href: '/blueprint', label: 'Blueprint' },
     ],
   },

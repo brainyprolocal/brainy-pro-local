@@ -47,12 +47,20 @@ export default function Header() {
               Home
             </Link>
             <Link
-              href="/#features"
+              href="/how-it-works"
               className={`font-semibold transition-colors ${
                 isScrolled ? 'text-trust-navy hover:text-action-accent' : 'text-white/90 hover:text-white drop-shadow-md'
               }`}
             >
               How It Works
+            </Link>
+            <Link
+              href="/contact"
+              className={`font-semibold transition-colors ${
+                isScrolled ? 'text-trust-navy hover:text-action-accent' : 'text-white/90 hover:text-white drop-shadow-md'
+              }`}
+            >
+              Contact
             </Link>
           </nav>
 
@@ -109,11 +117,18 @@ export default function Header() {
               Home
             </Link>
             <Link
-              href="/#features"
+              href="/how-it-works"
               onClick={() => setIsMobileMenuOpen(false)}
               className="text-lg font-medium py-2 text-trust-navy hover:text-action-accent transition-colors"
             >
               How It Works
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="text-lg font-medium py-2 text-trust-navy hover:text-action-accent transition-colors"
+            >
+              Contact
             </Link>
             <Link
               href="/pricing#pricing"

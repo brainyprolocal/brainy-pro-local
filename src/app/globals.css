@@ -133,3 +133,10 @@ h1, h2, h3, h4, h5, h6 {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-action-accent);
 }
+
+/* Responsive GHL form embed iframe */
+#ghl-form iframe {
+  width: 100%;
+  border: 0;
+  display: block;
+}

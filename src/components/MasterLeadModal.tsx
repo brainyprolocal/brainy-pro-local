@@ -87,7 +87,7 @@ export default function MasterLeadModal({ isOpen, onClose, selectedTier }: Maste
             <label className="block text-xs font-semibold text-gray-600 mb-1 font-inter">Business Phone</label>
             <input
               type="tel"
-              placeholder="(410) 555-1234"
+              placeholder="(410) 639-6300"
               className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-inter bg-gray-50 focus:outline-none focus:ring-2 focus:ring-action-accent/40 focus:border-action-accent transition-all"
               readOnly
             />
